@@ -60,12 +60,12 @@ HANGMAN_PHOTOS = {
     |      / \\
     |
 \t"""}
-words = [
-    "apple", "pizza", "guitar", "summer", "school", 
-    "rocket", "mountain", "astronaut", "computer", "elephant", 
-    "universe", "adventure", "chocolate", "pyramid", "rhythm", 
-    "sphinx", "unknown", "jukebox", "whiskey", "zodiac"
-]
+words = {
+    "Animals": ["elephant", "giraffe", "dolphin", "butterfly", "penguin"],
+    "Tech": ["computer", "keyboard", "software", "internet", "database"],
+    "Food": ["chocolate", "pancakes", "spaghetti", "burrito", "avocado"],
+    "Places": ["mountain", "island", "desert", "waterfall", "volcano"]
+}
 
 def print_menu() -> None:
     clean_screen()
@@ -77,7 +77,7 @@ def print_menu() -> None:
 
 def show_current_status(tries_left: int, guessed_letters: set, hidden_form: str) -> None:
     clean_screen()
-    print(HANGMAN_PHOTOS[MAX_TRIES - tries_left])
+    print_msg(HANGMAN_PHOTOS[MAX_TRIES - tries_left], 'blue')
     print(f"You have left {tries_left} tries.\n")
     if guessed_letters:
         print("Guessed:")
@@ -96,35 +96,55 @@ def is_guessed(guess: str, guessed_letters: list[str], hidden_form: list[str]) -
 def is_English_letter(char: str) -> bool:
     return 'a' <= char <= 'z'
 
+def print_msg(msg, color):
+    colors = {"red": 31, "green": 32, "blue": 94}
+    print(f"\033[{colors[color]}m{msg}\033[0m")
+
 def is_valid_input(guess: str, guessed_letters: list[str], hidden_form: list[str]) -> bool:
     if len(guess) != 1:
-        print("The guess must be only one char.")
+        msg = "The guess must be only one char."
     elif not is_English_letter(guess):
-        print("The guess must be an English letter.")
+        msg = "The guess must be an English letter."
     elif is_guessed(guess, guessed_letters, hidden_form):
-        print("You already have guessed this letter.")
+        msg = "You already have guessed this letter."
     else:
         return True
+    print_msg(msg, 'red')
     return False
 
 def clean_screen() -> bool:
     system('cls')
 
-def choose_word() -> str:
-    return words[randint(0, len(words) - 1)].lower()
+def show_categories() -> None:
+    print("Please enter the category you want play: ")
+    print(*words, sep=' / ')
 
-def print_msg(hidden_form: list[str], secret_word: str) -> None:
+def get_category() -> str:
+    choice = None
+    while not choice in words:
+        if not choice is None:
+            print_msg("Invalid input, press Enter to continue...", 'red')
+            input()
+        clean_screen()
+        show_categories()
+        choice = input().strip().capitalize()
+    return choice
+
+def choose_word() -> str:
+    category = get_category()
+    return words[category][randint(0, len(words[category]) - 1)].lower()
+
+def show_final_result(hidden_form: list[str], secret_word: str) -> None:
     clean_screen()
     if is_wins(hidden_form):
-        print("Cangradlation")
-        input()
+        print_msg("Cangradlation.\nYou won!!!", 'green')
     else:
-        print("Nice try")
+        print_msg("Nice try.\nYou lost", 'red')
         find_out_the_word(secret_word)
+    input("Press Enter to continue...")
 
 def find_out_the_word(secret_word: str) -> None:
     print("The word is: ", secret_word)
-    input()
 
 def is_wins(hidden_form: list[str]) -> bool:
     return not '_' in hidden_form
@@ -140,8 +160,6 @@ def run_game() -> None:
     hidden_form = ['_'] * len(secret_word)
     tries_left = MAX_TRIES
 
-    find_out_the_word(secret_word) # for the pilote
-
     while tries_left and not is_wins(hidden_form):
         show_current_status(tries_left, guessed_letters, hidden_form)
         cur_guess = get_guess(guessed_letters, hidden_form)  
@@ -150,7 +168,7 @@ def run_game() -> None:
         else:
             tries_left -= 1
             guessed_letters.append(cur_guess)
-    print_msg(hidden_form, secret_word)
+    show_final_result(hidden_form, secret_word)
 
 def main():
     keep_play = True    
